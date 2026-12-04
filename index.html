@@ -70,7 +70,9 @@ dialog{border:0;border-radius:18px;padding:0;width:min(520px,94vw);background:va
 /* ===== 저장소 (이 기기 브라우저에만 저장) ===== */
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem('mv.'+k))??d}catch{return d}},set(k,v){localStorage.setItem('mv.'+k,JSON.stringify(v))}};
 const state={tab:'find',results:[],filter:{cat:'FD6',sort:'trust',minRating:0,openOnly:false},query:'',center:null,loading:false};
-const keys=()=>LS.get('keys',{kakao:'',google:''});
+const SRV={mapKey:'',search:false};
+const rawKeys=()=>LS.get('keys',{kakao:'',google:''});
+const keys=()=>{const k=rawKeys();return{kakao:k.kakao||SRV.mapKey,google:k.google||''}};
 const basket=()=>LS.get('basket',[]);const setBasket=b=>{LS.set('basket',b);updBadge()};
 const favs=()=>LS.get('favs',{});const polls=()=>LS.get('polls',{});const setPolls=p=>LS.set('polls',p);
 const ratingCache=JSON.parse(sessionStorage.getItem('mv.rc')||'{}');const saveRC=()=>sessionStorage.setItem('mv.rc',JSON.stringify(ratingCache));
@@ -106,7 +108,12 @@ function loadGoogle(){const k=keys().google;if(!k)return Promise.resolve(false);
 const CATS=[['FD6','🍚 음식점'],['CE7','☕ 카페'],['ALL','전체']];
 const FOODS=['한식','고기','회','일식','중식','양식','국밥','칼국수','브런치','술집'];
 
-async function kakaoSearch(q,cat,center){await loadKakao();const ps=new kakao.maps.services.Places();
+async function serverSearch(q,cat,center){const u=new URL('api/search',location.href);
+  u.searchParams.set('q',q);u.searchParams.set('cat',cat);
+  if(center){u.searchParams.set('lat',center.lat);u.searchParams.set('lng',center.lng)}
+  const r=await fetch(u);if(!r.ok)throw new Error('search '+r.status);return (await r.json()).places||[]}
+async function kakaoSearch(q,cat,center){if(SRV.search)return serverSearch(q,cat,center);
+  await loadKakao();const ps=new kakao.maps.services.Places();
   const opt={size:15};if(cat!=='ALL')opt.category_group_code=cat;if(center){opt.location=new kakao.maps.LatLng(center.lat,center.lng);opt.radius=1500;opt.sort=kakao.maps.services.SortBy.ACCURACY}
   const page=n=>new Promise(r=>ps.keywordSearch(q,(d,s,pg)=>r(s===kakao.maps.services.Status.OK?d:[]),{...opt,page:n}));
   const all=[...await page(1),...await page(2)];
@@ -138,7 +145,7 @@ function drawMap(list){const el=$('#map');if(!el)return;if(!keys().kakao||!list.
   map.setBounds(bounds)}
 
 /* ===== 검색 ===== */
-async function search(fromGeo){const k=keys();if(!k.kakao&&!k.google){openKeysHelp();return}
+async function search(fromGeo){const k=keys();if(!SRV.search&&!k.kakao&&!k.google){openKeysHelp();return}
   const region=$('#q').value.trim(),food=$('#food').value.trim();
   if(!fromGeo&&!region){toast('지역을 입력하거나 📍 내 위치를 눌러 주세요');return}
   state.loading=true;render();
@@ -164,7 +171,7 @@ function placeCard(p,{inBasket}={}){const L=links(p),fav=favs()[p.id],inB=basket
   <button class="iconbtn" title="즐겨찾기" onclick="toggleFav('${esc(p.id)}')">${fav?'⭐':'☆'}</button>
   ${inBasket?`<button class="btn sm" onclick="removeCand('${esc(p.id)}')">빼기</button>`:`<button class="btn sm ${inB?'':'pri'}" onclick="addCand('${esc(p.id)}')">${inB?'담김 ✓':'+ 후보'}</button>`}
   </div></div></div>`}
-function viewFind(){const k=keys(),list=sorted(),noKey=!k.kakao&&!k.google;
+function viewFind(){const k=keys(),list=sorted(),noKey=!SRV.search&&!k.kakao&&!k.google;
   return `${noKey?`<div class="card"><b>처음이신가요?</b><div class="muted" style="margin:4px 0 10px">맛집 검색을 하려면 설정에서 지도 키를 넣어 주세요. 키 없이도 <b>후보</b> 탭에서 가게를 직접 넣고 바로 투표할 수 있어요.</div>
   <div class="row"><button class="btn pri" onclick="go('settings')">키 넣기</button><button class="btn" onclick="go('basket')">직접 넣고 투표하기</button></div></div>`:''}
   <div class="card"><div class="row"><input id="q" class="grow" placeholder="지역 (예: 강남역, 판교, 해운대)" value="${esc(LS.get('lastQ',''))}" enterkeyhint="search">
@@ -285,15 +292,15 @@ function roulette(list){if(!list.length)return;dlg(`<h2>🎲 룰렛</h2><div cla
   $('#spin').onclick=run;run()}
 
 /* ===== 설정 ===== */
-function viewSettings(){const k=keys();
-  return `<div class="card"><b>🔑 지도 키</b><div class="tiny" style="margin:4px 0 8px">키는 <b>이 휴대폰 브라우저에만</b> 저장돼요. 투표에 참여하는 사람은 키가 없어도 돼요.</div>
-  <div class="field"><label>카카오 JavaScript 키 (가게 찾기 · 지도)</label><input id="kK" value="${esc(k.kakao)}" placeholder="예: 1a2b3c…" autocomplete="off"></div>
+function viewSettings(){const k=rawKeys();
+  return `<div class="card"><b>🔑 지도 키</b><div class="tiny" style="margin:4px 0 8px">${SRV.search?'가게 찾기와 지도는 <b>키를 넣지 않아도</b> 바로 돼요. 아래 칸은 자기 키를 따로 쓸 때만 넣으세요.':'키는 <b>이 기기에만</b> 저장돼요. 투표에 참여하는 사람은 키가 없어도 돼요.'}</div>
+  <div class="field"><label>카카오 JavaScript 키 ${SRV.search?'(비워 두세요)':'(가게 찾기 · 지도)'}</label><input id="kK" value="${esc(k.kakao)}" placeholder="${SRV.search?'서버에서 받아 쓰는 중':'예: 1a2b3c…'}" autocomplete="off"></div>
   <div class="field"><label>구글 Maps API 키 (별점)</label><input id="kG" value="${esc(k.google)}" placeholder="예: AIza…" autocomplete="off"></div>
   <div class="row"><button class="btn pri" onclick="saveKeys()">저장</button><button class="btn" onclick="openKeysHelp()">키 받는 법</button></div></div>
   <div class="card"><b>🧹 데이터</b><div class="tiny" style="margin:4px 0 8px">후보, 즐겨찾기, 투표는 이 기기에만 저장되고 서버로 보내지 않아요.</div>
   <button class="btn" onclick="if(confirm('키를 빼고 후보·즐겨찾기·투표를 모두 지울까요?')){['basket','favs','polls','sent'].forEach(k=>localStorage.removeItem('mv.'+k));render();toast('지웠어요')}">모두 지우기</button></div>
   <div class="tiny" style="text-align:center">별점 정보는 Google, 장소 정보는 Kakao에서 가져와요.</div>`}
-function saveKeys(){const n={kakao:$('#kK').value.trim(),google:$('#kG').value.trim()};const o=keys();LS.set('keys',n);toast('저장했어요');
+function saveKeys(){const n={kakao:$('#kK').value.trim(),google:$('#kG').value.trim()};const o=rawKeys();LS.set('keys',n);toast('저장했어요');
   if(n.kakao!==o.kakao||n.google!==o.google)setTimeout(()=>location.reload(),600)}
 function openKeysHelp(){dlg(`<h2>🔑 키 받는 법</h2><div class="tiny" style="font-size:13px;line-height:1.6">
   <b>카카오 (무료)</b><br>1. developers.kakao.com 로그인 → 내 애플리케이션 → 추가<br>2. 앱 키의 <b>JavaScript 키</b> 복사<br>3. 플랫폼 → Web → 사이트 도메인에 <b>${esc(location.origin)}</b> 등록<br>4. 제품 설정 → 카카오맵 사용 설정 켜기<br><br>
@@ -318,6 +325,8 @@ async function route(){const h=location.hash;if(!h)return render();const m=h.mat
     else if(m[1]==='r'){sharedResult=await unpack(m[2])}}catch(e){console.error(e);toast('링크를 열 수 없어요')}
   render()}
 addEventListener('hashchange',route);route();
+fetch(new URL('api/config',location.href)).then(r=>r.ok?r.json():null).then(j=>{if(!j)return;
+  SRV.mapKey=j.mapKey||'';SRV.search=!!j.search;render()}).catch(()=>{});
 </script>
 </body>
 </html>
