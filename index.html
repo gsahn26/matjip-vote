@@ -71,6 +71,19 @@ dialog::backdrop{background:rgba(10,10,12,.4);backdrop-filter:blur(3px)}
 .pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--chip);color:var(--sub)}
 .pill.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
 .pill.no{background:color-mix(in srgb,var(--no) 14%,transparent);color:var(--no)}
+#mapwrap{position:relative;margin:14px 0;display:none}
+#map{height:152px;margin:0;transition:height .26s ease}
+#mapwrap.big #map{height:66vh}
+#mapbtn{position:absolute;right:10px;bottom:10px;z-index:5;border:0;border-radius:999px;padding:8px 15px;font:inherit;font-size:13px;font-weight:600;background:var(--card);color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.2);cursor:pointer}
+.card.pc{padding:13px 14px;margin:9px 0}
+.pc-row{display:flex;gap:11px;align-items:flex-start}
+.pc-rank{font-size:15px;font-weight:700;color:var(--sub);min-width:16px;text-align:center;line-height:1.35;flex:none}
+.pc-rank.top{color:var(--brand)}
+.pc-name{font-size:16px;font-weight:600;letter-spacing:-.02em;line-height:1.3}
+.pc-meta{font-size:13px;color:var(--sub);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc-act{display:flex;align-items:center;gap:3px;flex:none}
+.card.pc .links{margin-top:10px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.card.pc .links::-webkit-scrollbar{display:none}
 </style>
 </head>
 <body>
@@ -156,12 +169,14 @@ async function attachRatings(list){if(!keys().google)return;await loadGoogle();c
 
 /* ===== 지도 ===== */
 let map,markers=[];
-function drawMap(list){const el=$('#map');if(!el)return;if(!keys().kakao||!list.length||!window.kakao?.maps?.Map){el.style.display='none';return}
-  el.style.display='block';map=new kakao.maps.Map(el,{center:new kakao.maps.LatLng(list[0].lat,list[0].lng),level:5});
+function toggleMap(){const w=$('#mapwrap');if(!w)return;const big=w.classList.toggle('big');const b=$('#mapbtn');if(b)b.textContent=big?'지도 접기':'지도 크게';
+  setTimeout(()=>{if(map){map.relayout();if(window.mapBounds)map.setBounds(window.mapBounds)}},280);if(big)w.scrollIntoView({behavior:'smooth',block:'start'})}
+function drawMap(list){const el=$('#map'),w=$('#mapwrap');if(!el)return;if(!keys().kakao||!list.length||!window.kakao?.maps?.Map){if(w)w.style.display='none';return}
+  if(w)w.style.display='block';el.style.display='block';map=new kakao.maps.Map(el,{center:new kakao.maps.LatLng(list[0].lat,list[0].lng),level:5});
   const bounds=new kakao.maps.LatLngBounds();markers.forEach(m=>m.setMap(null));markers=[];
   list.forEach((p,i)=>{const pos=new kakao.maps.LatLng(p.lat,p.lng);bounds.extend(pos);const m=new kakao.maps.Marker({position:pos,map,title:p.name});
     kakao.maps.event.addListener(m,'click',()=>{document.getElementById('p-'+p.id)?.scrollIntoView({behavior:'smooth',block:'center'})});markers.push(m)});
-  map.setBounds(bounds)}
+  window.mapBounds=bounds;map.setBounds(bounds)}
 
 /* ===== 검색 ===== */
 async function search(fromGeo){const k=keys();if(!SRV.search&&!k.kakao&&!k.google){openKeysHelp();return}
@@ -179,17 +194,13 @@ function sorted(){let l=state.results.filter(p=>(p.rating||0)>=state.filter.minR
   const s=state.filter.sort;l=[...l].sort((a,b)=>s==='rating'?(b.rating||0)-(a.rating||0):s==='count'?(b.count||0)-(a.count||0):s==='dist'?(a.dist??1e9)-(b.dist??1e9):trust(b)-trust(a));return l}
 
 /* ===== 화면: 찾기 ===== */
-function placeCard(p,{inBasket}={}){const L=links(p),fav=favs()[p.id],inB=basket().some(b=>b.id===p.id);
-  return `<div class="card" id="p-${esc(p.id)}"><div class="place"><div class="grow"><h3>${esc(p.name)}</h3>
-  <div class="meta">${p.rating?`<span class="star">★ ${p.rating.toFixed(1)}</span><span>리뷰 ${(p.count||0).toLocaleString()}</span>`:(keys().google&&p.gMatch===false?'<span>구글 별점 없음</span>':'')}
-  ${p.cat?`<span>${esc(p.cat)}</span>`:''}${p.dist!=null?`<span>${fmtDist(p.dist)}</span>`:''}</div>
-  ${p.addr?`<div class="tiny" style="margin-top:3px">${esc(p.addr)}</div>`:''}${p.memo?`<div class="tiny">📝 ${esc(p.memo)}</div>`:''}
-  <div class="links"><a href="${L.kakao}" target="_blank" rel="noopener">카카오맵</a><a href="${L.naver}" target="_blank" rel="noopener">네이버</a><a href="${L.google}" target="_blank" rel="noopener">구글</a>
-  ${L.kakaoRoute?`<a href="${L.kakaoRoute}" target="_blank" rel="noopener">🧭 길찾기</a>`:''}${p.phone?`<a href="tel:${esc(p.phone)}">📞 전화</a>`:''}</div></div>
-  <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
-  <button class="iconbtn" title="즐겨찾기" onclick="toggleFav('${esc(p.id)}')">${fav?'⭐':'☆'}</button>
-  ${inBasket?`<button class="btn sm" onclick="removeCand('${esc(p.id)}')">빼기</button>`:`<button class="btn sm ${inB?'':'pri'}" onclick="addCand('${esc(p.id)}')">${inB?'담김 ✓':'+ 후보'}</button>`}
-  </div></div></div>`}
+function placeCard(p,{inBasket,rank}={}){const L=links(p),fav=favs()[p.id],inB=basket().some(b=>b.id===p.id);
+  const mt=[p.rating?`★ ${p.rating.toFixed(1)}`:'',p.cat||'',p.dist!=null?fmtDist(p.dist):'',p.addr||''].filter(Boolean).join(' · ');
+  return `<div class="card pc" id="p-${esc(p.id)}"><div class="pc-row">${rank?`<span class="pc-rank ${rank<=3?'top':''}">${rank}</span>`:''}
+  <div class="grow"><div class="pc-name">${esc(p.name)}</div><div class="pc-meta">${esc(mt)}</div>${p.memo?`<div class="tiny" style="margin-top:2px">${esc(p.memo)}</div>`:''}</div>
+  <div class="pc-act"><button class="iconbtn" title="즐겨찾기" onclick="toggleFav('${esc(p.id)}')">${fav?'★':'☆'}</button>
+  ${inBasket?`<button class="btn sm" onclick="removeCand('${esc(p.id)}')">빼기</button>`:`<button class="btn sm ${inB?'':'pri'}" onclick="addCand('${esc(p.id)}')">${inB?'담김':'담기'}</button>`}</div></div>
+  <div class="links"><a href="${L.kakao}" target="_blank" rel="noopener">카카오맵</a><a href="${L.naver}" target="_blank" rel="noopener">네이버</a><a href="${L.google}" target="_blank" rel="noopener">구글</a>${L.kakaoRoute?`<a href="${L.kakaoRoute}" target="_blank" rel="noopener">길찾기</a>`:''}${p.phone?`<a href="tel:${esc(p.phone)}">전화</a>`:''}</div></div>`}
 function viewFind(){const k=keys(),list=sorted(),noKey=!SRV.search&&!k.kakao&&!k.google;
   return `${noKey?`<div class="card"><b>처음이신가요?</b><div class="muted" style="margin:4px 0 10px">맛집 검색을 하려면 설정에서 지도 키를 넣어 주세요. 키 없이도 <b>후보</b> 탭에서 가게를 직접 넣고 바로 투표할 수 있어요.</div>
   <div class="row"><button class="btn pri" onclick="go('settings')">키 넣기</button><button class="btn" onclick="go('basket')">직접 넣고 투표하기</button></div></div>`:''}
@@ -200,8 +211,8 @@ function viewFind(){const k=keys(),list=sorted(),noKey=!SRV.search&&!k.kakao&&!k
   ${state.results.length||state.loading?`<div class="chips">${CATS.map(([c,n])=>`<span class="chip ${state.filter.cat===c?'on':''}" onclick="setF('cat','${c}',true)">${n}</span>`).join('')}
    ${k.google?`<span class="chip ${state.filter.minRating?'on':''}" onclick="setF('minRating',${state.filter.minRating?0:4})">★4.0+</span>`:''}</div>
   <div class="chips">${(k.google?[['trust','믿을만한 순'],['rating','별점순'],['count','리뷰 많은 순'],['dist','가까운 순']]:[['trust','추천순'],['dist','가까운 순']]).map(([s,n])=>`<span class="chip ${state.filter.sort===s?'on':''}" onclick="setF('sort','${s}')">${n}</span>`).join('')}</div>`:''}
-  <div id="map"></div>
-  ${state.loading?'<div class="empty"><b>⏳</b>찾는 중…</div>':state.results.length?`<div class="muted" style="margin:6px 2px">‘${esc(state.query)}’ ${list.length}곳${state.filter.sort==='trust'?(k.google?' · 별점과 리뷰 수를 함께 따진 순서':' · 카카오가 많이 찾는 순서'):''}</div>${list.map(p=>placeCard(p)).join('')}
+  <div id="mapwrap"><div id="map"></div><button id="mapbtn" onclick="toggleMap()">지도 크게</button></div>
+  ${state.loading?'<div class="empty"><b>⏳</b>찾는 중…</div>':state.results.length?`<div class="muted" style="margin:6px 2px">‘${esc(state.query)}’ ${list.length}곳${state.filter.sort==='trust'?(k.google?' · 별점과 리뷰 수를 함께 따진 순서':' · 카카오가 많이 찾는 순서'):''}</div>${list.map((p,i)=>placeCard(p,{rank:i+1})).join('')}
   ${k.google?'<div class="attrib">별점 정보: Google</div>':''}`:''}`}
 function setF(k,v,re){state.filter[k]=v;if(re&&state.results.length)search(!!state.center);else render()}
 function addCand(id){const p=state.results.find(x=>x.id===id)||Object.values(favs()).find(x=>x.id===id);if(!p)return;const b=basket();if(b.some(x=>x.id===id))return go('basket');
