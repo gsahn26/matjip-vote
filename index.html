@@ -20,6 +20,8 @@ header h1 small{font-weight:400;font-size:11px;color:rgba(255,255,255,.8)}
 main{max-width:640px;margin:0 auto;padding:4px 14px calc(104px + env(safe-area-inset-bottom))}
 nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;display:flex;gap:4px;padding:9px 8px env(safe-area-inset-bottom);background:linear-gradient(rgba(255,255,255,.34),rgba(255,255,255,.10) 55%,rgba(255,255,255,.04));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid rgba(255,255,255,.5);border-radius:18px 18px 0 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 -3px 12px rgba(0,0,0,.35)}
 nav.tabs button{flex:1;border:0;background:none;padding:0 0 3px;color:#fff;font-size:10px;font-weight:600;text-shadow:0 1px 2px rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;cursor:pointer}
+nav.tabs button b svg{width:26px;height:26px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+.ic{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px}
 nav.tabs button b{width:46px;height:46px;border-radius:11px;display:grid;place-items:center;font-size:25px;line-height:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -6px 10px rgba(0,0,0,.12),0 2px 4px rgba(0,0,0,.5)}
 nav.tabs button:nth-child(1) b{background:var(--gloss),linear-gradient(#7fc2f5,#1f6cb5)}
 nav.tabs button:nth-child(2) b{background:var(--gloss),linear-gradient(#ffb04a,#d2690c)}
@@ -80,13 +82,13 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 </head>
 <body>
 <div class="statusbar"><b>●●●●○ SKT</b><b id="clock">9:41</b><b>100% ▮</b></div>
-<header><h1>🍽️ 맛집 고르기 <small id="hdrSub">추천 · 투표</small></h1></header>
+<header><h1>맛집 고르기 <small id="hdrSub">추천 · 투표</small></h1></header>
 <main id="app"></main>
 <nav class="tabs" id="tabs">
-  <button data-tab="find"><b>🔎</b>찾기</button>
-  <button data-tab="basket"><b>🧺</b>후보<span class="badge" id="bBadge" hidden></span></button>
-  <button data-tab="polls"><b>🗳️</b>투표함</button>
-  <button data-tab="settings"><b>⚙️</b>설정</button>
+  <button data-tab="find"><b><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></b>찾기</button>
+  <button data-tab="basket"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8h13l-1.1 12.5H6.6L5.5 8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg></b>후보<span class="badge" id="bBadge" hidden></span></button>
+  <button data-tab="polls"><b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="10.5" width="17" height="9.5" rx="1.6"/><path d="M8 10.5V4.5h8v6"/><path d="M10 14.5h4"/></svg></b>투표함</button>
+  <button data-tab="settings"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7h17M3.5 12h17M3.5 17h17"/><circle cx="9" cy="7" r="2.1"/><circle cx="15.5" cy="12" r="2.1"/><circle cx="7.5" cy="17" r="2.1"/></svg></b>설정</button>
 </nav>
 <div class="toast" id="toast"></div>
 <dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
@@ -130,7 +132,7 @@ function loadKakao(){const k=keys().kakao;if(!k)return Promise.resolve(false);
 function loadGoogle(){const k=keys().google;if(!k)return Promise.resolve(false);
   return googleReady??=new Promise((ok,no)=>{window.__gmInit=()=>ok(true);loadScript(`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(k)}&v=weekly&loading=async&language=ko&region=KR&callback=__gmInit`).catch(no)}).catch(e=>{googleReady=null;throw e})}
 
-const CATS=[['FD6','🍚 음식점'],['CE7','☕ 카페'],['ALL','전체']];
+const CATS=[['FD6','음식점'],['CE7','카페'],['ALL','전체']];
 const FOODS=['한식','고기','회','일식','중식','양식','국밥','칼국수','브런치','술집'];
 
 async function serverSearch(q,cat,center){const u=new URL('api/search',location.href);
@@ -172,7 +174,7 @@ function drawMap(list){const el=$('#map');if(!el)return;if(!keys().kakao||!list.
 /* ===== 검색 ===== */
 async function search(fromGeo){const k=keys();if(!SRV.search&&!k.kakao&&!k.google){openKeysHelp();return}
   const region=$('#q').value.trim(),food=$('#food').value.trim();
-  if(!fromGeo&&!region){toast('지역을 입력하거나 📍 내 위치를 눌러 주세요');return}
+  if(!fromGeo&&!region){toast('지역을 입력하거나 내 위치 단추를 눌러 주세요');return}
   state.loading=true;render();
   try{let center=null;if(fromGeo){center=await myPos();state.center=center}else state.center=null;
     const kw=fromGeo?(food||(state.filter.cat==='CE7'?'카페':'맛집')):`${region} ${food||(state.filter.cat==='CE7'?'카페':'맛집')}`;state.query=fromGeo?`내 주변 ${food||''}`.trim():kw;
@@ -188,7 +190,7 @@ function sorted(){let l=state.results.filter(p=>(p.rating||0)>=state.filter.minR
 function placeCard(p,{inBasket}={}){const L=links(p),fav=favs()[p.id],inB=basket().some(b=>b.id===p.id);
   return `<div class="card" id="p-${esc(p.id)}"><div class="place"><div class="grow"><h3>${esc(p.name)}</h3>
   <div class="meta">${p.rating?`<span class="star">★ ${p.rating.toFixed(1)}</span><span>리뷰 ${(p.count||0).toLocaleString()}</span>`:(keys().google&&p.gMatch===false?'<span>구글 별점 없음</span>':'')}
-  ${p.cat?`<span>${esc(p.cat)}</span>`:''}${p.dist!=null?`<span>📍 ${fmtDist(p.dist)}</span>`:''}</div>
+  ${p.cat?`<span>${esc(p.cat)}</span>`:''}${p.dist!=null?`<span>${fmtDist(p.dist)}</span>`:''}</div>
   ${p.addr?`<div class="tiny" style="margin-top:3px">${esc(p.addr)}</div>`:''}${p.memo?`<div class="tiny">📝 ${esc(p.memo)}</div>`:''}
   <div class="links"><a href="${L.kakao}" target="_blank" rel="noopener">카카오맵</a><a href="${L.naver}" target="_blank" rel="noopener">네이버</a><a href="${L.google}" target="_blank" rel="noopener">구글</a>
   ${L.kakaoRoute?`<a href="${L.kakaoRoute}" target="_blank" rel="noopener">🧭 길찾기</a>`:''}${p.phone?`<a href="tel:${esc(p.phone)}">📞 전화</a>`:''}</div></div>
@@ -200,14 +202,14 @@ function viewFind(){const k=keys(),list=sorted(),noKey=!SRV.search&&!k.kakao&&!k
   return `${noKey?`<div class="card"><b>처음이신가요?</b><div class="muted" style="margin:4px 0 10px">맛집 검색을 하려면 설정에서 지도 키를 넣어 주세요. 키 없이도 <b>후보</b> 탭에서 가게를 직접 넣고 바로 투표할 수 있어요.</div>
   <div class="row"><button class="btn pri" onclick="go('settings')">키 넣기</button><button class="btn" onclick="go('basket')">직접 넣고 투표하기</button></div></div>`:''}
   <div class="card"><div class="row"><input id="q" class="grow" placeholder="지역 (예: 강남역, 판교, 해운대)" value="${esc(LS.get('lastQ',''))}" enterkeyhint="search">
-  <button class="btn" onclick="search(true)" title="내 위치">📍</button></div>
+  <button class="btn" onclick="search(true)" title="내 위치"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/></svg></button></div>
   <div class="row" style="margin-top:8px"><input id="food" class="grow" placeholder="메뉴 (선택: 고기, 회, 한정식…)" enterkeyhint="search"><button class="btn pri" onclick="search(false)">찾기</button></div>
   <div class="chips" style="margin-top:8px">${FOODS.map(f=>`<span class="chip" onclick="$('#food').value='${f}';search(!$('#q').value.trim()&&!!state.center)">${f}</span>`).join('')}</div></div>
   ${state.results.length||state.loading?`<div class="chips">${CATS.map(([c,n])=>`<span class="chip ${state.filter.cat===c?'on':''}" onclick="setF('cat','${c}',true)">${n}</span>`).join('')}
-   <span class="chip ${state.filter.minRating?'on':''}" onclick="setF('minRating',${state.filter.minRating?0:4})">★4.0+</span></div>
-  <div class="chips">${[['trust','👍 믿을만한 순'],['rating','★ 별점순'],['count','💬 리뷰 많은 순'],['dist','📍 가까운 순']].map(([s,n])=>`<span class="chip ${state.filter.sort===s?'on':''}" onclick="setF('sort','${s}')">${n}</span>`).join('')}</div>`:''}
+   ${k.google?`<span class="chip ${state.filter.minRating?'on':''}" onclick="setF('minRating',${state.filter.minRating?0:4})">★4.0+</span>`:''}</div>
+  <div class="chips">${(k.google?[['trust','믿을만한 순'],['rating','별점순'],['count','리뷰 많은 순'],['dist','가까운 순']]:[['trust','추천순'],['dist','가까운 순']]).map(([s,n])=>`<span class="chip ${state.filter.sort===s?'on':''}" onclick="setF('sort','${s}')">${n}</span>`).join('')}</div>`:''}
   <div id="map"></div>
-  ${state.loading?'<div class="empty"><b>⏳</b>찾는 중…</div>':state.results.length?`<div class="muted" style="margin:6px 2px">‘${esc(state.query)}’ ${list.length}곳${state.filter.sort==='trust'?' · 별점과 리뷰 수를 함께 따진 순서':''}</div>${list.map(p=>placeCard(p)).join('')}
+  ${state.loading?'<div class="empty"><b>⏳</b>찾는 중…</div>':state.results.length?`<div class="muted" style="margin:6px 2px">‘${esc(state.query)}’ ${list.length}곳${state.filter.sort==='trust'?(k.google?' · 별점과 리뷰 수를 함께 따진 순서':' · 카카오가 많이 찾는 순서'):''}</div>${list.map(p=>placeCard(p)).join('')}
   ${k.google?'<div class="attrib">별점 정보: Google</div>':''}`:''}`}
 function setF(k,v,re){state.filter[k]=v;if(re&&state.results.length)search(!!state.center);else render()}
 function addCand(id){const p=state.results.find(x=>x.id===id)||Object.values(favs()).find(x=>x.id===id);if(!p)return;const b=basket();if(b.some(x=>x.id===id))return go('basket');
