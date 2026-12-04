@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ff6b35">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍽️</text></svg>">
+<title>맛집 고르기 · 추천과 투표</title>
+<meta name="description" content="지역 맛집을 찾고, 후보를 담아 링크로 투표하세요.">
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1f;--sub:#6b6b70;--line:#e7e5e0;--brand:#ff6b35;--brand-ink:#fff;--ok:#16a34a;--no:#dc2626;--chip:#f0eee9;--r:14px}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--card:#1c1c1e;--ink:#f2f2f2;--sub:#a1a1a6;--line:#2c2c2e;--chip:#2a2a2c}}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:20;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 16px 8px;border-bottom:1px solid var(--line)}
+header h1{font-size:19px;margin:0;display:flex;align-items:center;gap:8px}header h1 small{font-weight:500;color:var(--sub);font-size:13px}
+main{max-width:640px;margin:0 auto;padding:12px 14px calc(90px + env(safe-area-inset-bottom))}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;border:0;background:none;color:var(--sub);padding:9px 0 8px;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+nav.tabs button b{font-size:20px;line-height:1}nav.tabs button.on{color:var(--brand);font-weight:600}
+.badge{position:absolute;top:4px;left:calc(50% + 6px);background:var(--brand);color:#fff;border-radius:10px;font-size:10px;padding:1px 6px;font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:10px 0}
+.row{display:flex;gap:8px;align-items:center}.grow{flex:1;min-width:0}.wrap{flex-wrap:wrap}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none}
+input:focus,select:focus{border-color:var(--brand)}
+button.btn{font:inherit;border:0;border-radius:10px;padding:10px 14px;background:var(--chip);color:var(--ink);font-weight:600;white-space:nowrap;cursor:pointer}
+button.btn.pri{background:var(--brand);color:var(--brand-ink)}button.btn.sm{padding:6px 10px;font-size:13px}button.btn:disabled{opacity:.45}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap;cursor:pointer}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.muted{color:var(--sub);font-size:13px}.tiny{font-size:12px;color:var(--sub)}
+.place{display:flex;gap:10px;align-items:flex-start}.place h3{margin:0;font-size:16px;line-height:1.3}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px;font-size:13px;color:var(--sub)}
+.star{color:#f5a524;font-weight:700}.links{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.links a{font-size:12px;text-decoration:none;color:var(--ink);background:var(--chip);padding:5px 9px;border-radius:8px}
+.iconbtn{border:0;background:none;font-size:22px;line-height:1;padding:2px;cursor:pointer}
+#map{height:240px;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);margin:10px 0;display:none}
+.empty{text-align:center;color:var(--sub);padding:28px 10px}.empty b{display:block;font-size:34px;margin-bottom:6px}
+.vote-opt{display:flex;gap:10px;align-items:center;padding:12px;border:1.5px solid var(--line);border-radius:12px;margin:8px 0;background:var(--card);cursor:pointer}
+.vote-opt.pick{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 9%,var(--card))}
+.vote-opt.veto{border-color:var(--no);opacity:.7}
+.check{width:24px;height:24px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;font-weight:800;color:#fff;flex:none}
+.pick .check{background:var(--brand);border-color:var(--brand)}
+.vetobtn{border:1px solid var(--line);background:none;color:var(--sub);border-radius:8px;font-size:12px;padding:5px 8px;cursor:pointer}
+.veto .vetobtn{border-color:var(--no);color:var(--no);font-weight:700}
+.bar{height:8px;background:var(--chip);border-radius:6px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--brand);border-radius:6px}
+.rank{font-size:22px;width:30px;text-align:center;flex:none}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}.toast.on{opacity:1}
+dialog{border:0;border-radius:18px;padding:0;width:min(520px,94vw);background:var(--card);color:var(--ink)}dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg{padding:18px}.dlg h2{margin:0 0 10px;font-size:18px}.field{margin:10px 0}.field label{display:block;font-size:13px;color:var(--sub);margin-bottom:4px}
+.roul{font-size:26px;font-weight:800;text-align:center;padding:26px 8px;min-height:90px}
+.attrib{font-size:11px;color:var(--sub);text-align:right;margin-top:6px}
+.sec-title{display:flex;justify-content:space-between;align-items:center;margin:18px 2px 4px}.sec-title h2{font-size:16px;margin:0}
+.pill{display:inline-block;font-size:11px;padding:2px 7px;border-radius:6px;background:var(--chip);color:var(--sub)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}.pill.no{background:color-mix(in srgb,var(--no) 15%,transparent);color:var(--no)}
+</style>
+</head>
+<body>
+<header><h1>🍽️ 맛집 고르기 <small id="hdrSub">추천 · 투표</small></h1></header>
+<main id="app"></main>
+<nav class="tabs" id="tabs">
+  <button data-tab="find"><b>🔎</b>찾기</button>
+  <button data-tab="basket"><b>🧺</b>후보<span class="badge" id="bBadge" hidden></span></button>
+  <button data-tab="polls"><b>🗳️</b>투표함</button>
+  <button data-tab="settings"><b>⚙️</b>설정</button>
+</nav>
+<div class="toast" id="toast"></div>
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+
+<script>
+/* ===== 저장소 (이 기기 브라우저에만 저장) ===== */
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem('mv.'+k))??d}catch{return d}},set(k,v){localStorage.setItem('mv.'+k,JSON.stringify(v))}};
+const state={tab:'find',results:[],filter:{cat:'FD6',sort:'trust',minRating:0,openOnly:false},query:'',center:null,loading:false};
+const keys=()=>LS.get('keys',{kakao:'',google:''});
+const basket=()=>LS.get('basket',[]);const setBasket=b=>{LS.set('basket',b);updBadge()};
+const favs=()=>LS.get('favs',{});const polls=()=>LS.get('polls',{});const setPolls=p=>LS.set('polls',p);
+const ratingCache=JSON.parse(sessionStorage.getItem('mv.rc')||'{}');const saveRC=()=>sessionStorage.setItem('mv.rc',JSON.stringify(ratingCache));
+
+/* ===== 유틸 ===== */
+const $=s=>document.querySelector(s);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m,ms=2200){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),ms)}
+const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-4);
+const b64u={enc:b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),
+  dec:s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}};
+async function pack(o){const s=new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('deflate-raw'));return b64u.enc(await new Response(s).arrayBuffer())}
+async function unpack(str){const s=new Blob([b64u.dec(str)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(s).text())}
+const baseURL=()=>location.href.split('#')[0];
+async function share(title,text,url){if(navigator.share){try{await navigator.share({title,text,url});return}catch(e){if(e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(`${text}\n${url}`);toast('링크를 복사했어요. 카톡에 붙여 넣으세요.')}catch{prompt('아래 링크를 복사하세요',url)}}
+const fmtDist=m=>m==null||m===''?'':(m<1000?`${Math.round(m)}m`:`${(m/1000).toFixed(1)}km`);
+const fmtDate=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()}(${'일월화수목금토'[d.getDay()]}) ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+// 리뷰 수까지 반영한 신뢰도 점수 (베이즈 평균): 리뷰 적은 5.0점보다 리뷰 많은 4.5점이 위로
+const trust=p=>p.rating?((50*4.0)+(p.rating*(p.count||0)))/(50+(p.count||0)):0;
+function links(p){const q=encodeURIComponent(p.name+(p.addr?' '+p.addr.split(' ').slice(0,2).join(' '):''));
+  return {kakao:p.kakaoUrl||`https://map.kakao.com/link/search/${encodeURIComponent(p.name)}`,
+    kakaoRoute:p.lat?`https://map.kakao.com/link/to/${encodeURIComponent(p.name)},${p.lat},${p.lng}`:null,
+    naver:`https://map.naver.com/p/search/${q}`,google:p.gUrl||`https://www.google.com/maps/search/?api=1&query=${q}`}}
+
+/* ===== 외부 지도 SDK (키는 설정에서 입력, 이 기기에만 저장) ===== */
+let kakaoReady=null,googleReady=null;
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('load '+src));document.head.appendChild(s)})}
+function loadKakao(){const k=keys().kakao;if(!k)return Promise.resolve(false);
+  return kakaoReady??=loadScript(`https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(k)}&libraries=services&autoload=false`).then(()=>new Promise(r=>kakao.maps.load(()=>r(true)))).catch(e=>{kakaoReady=null;throw e})}
+function loadGoogle(){const k=keys().google;if(!k)return Promise.resolve(false);
+  return googleReady??=new Promise((ok,no)=>{window.__gmInit=()=>ok(true);loadScript(`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(k)}&v=weekly&loading=async&language=ko&region=KR&callback=__gmInit`).catch(no)}).catch(e=>{googleReady=null;throw e})}
+
+const CATS=[['FD6','🍚 음식점'],['CE7','☕ 카페'],['ALL','전체']];
+const FOODS=['한식','고기','회','일식','중식','양식','국밥','칼국수','브런치','술집'];
+
+async function kakaoSearch(q,cat,center){await loadKakao();const ps=new kakao.maps.services.Places();
+  const opt={size:15};if(cat!=='ALL')opt.category_group_code=cat;if(center){opt.location=new kakao.maps.LatLng(center.lat,center.lng);opt.radius=1500;opt.sort=kakao.maps.services.SortBy.ACCURACY}
+  const page=n=>new Promise(r=>ps.keywordSearch(q,(d,s,pg)=>r(s===kakao.maps.services.Status.OK?d:[]),{...opt,page:n}));
+  const all=[...await page(1),...await page(2)];
+  return all.map(d=>({id:'k'+d.id,name:d.place_name,cat:(d.category_name||'').split(' > ').slice(-1)[0],addr:d.road_address_name||d.address_name,phone:d.phone,
+    lat:+d.y,lng:+d.x,dist:d.distance?+d.distance:null,kakaoUrl:d.place_url}))}
+async function googleSearch(q,center){await loadGoogle();const {Place}=await google.maps.importLibrary('places');
+  const req={textQuery:q,fields:['id','displayName','rating','userRatingCount','formattedAddress','location','googleMapsURI','primaryTypeDisplayName','regularOpeningHours','nationalPhoneNumber'],maxResultCount:20,language:'ko',region:'kr'};
+  if(center)req.locationBias={center,radius:1500};
+  const {places}=await Place.searchByText(req);
+  return places.map(p=>({id:'g'+p.id,name:p.displayName,cat:p.primaryTypeDisplayName||'',addr:p.formattedAddress,phone:p.nationalPhoneNumber,lat:p.location.lat(),lng:p.location.lng(),
+    rating:p.rating||0,count:p.userRatingCount||0,gUrl:p.googleMapsURI,open:openNow(p),dist:center?haversine(center,{lat:p.location.lat(),lng:p.location.lng()}):null}))}
+function openNow(p){try{const h=p.regularOpeningHours;if(!h)return null;return typeof h.isOpen==='function'?null:null}catch{return null}}
+function haversine(a,b){const R=6371e3,r=x=>x*Math.PI/180;const d=r(b.lat-a.lat),e=r(b.lng-a.lng);const h=Math.sin(d/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(e/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+// 카카오 결과에 구글 별점 붙이기 (이 탭이 열려 있는 동안만 기억)
+async function attachRatings(list){if(!keys().google)return;await loadGoogle();const {Place}=await google.maps.importLibrary('places');
+  await Promise.all(list.map(async p=>{if(ratingCache[p.id]){Object.assign(p,ratingCache[p.id]);return}
+    try{const {places}=await Place.searchByText({textQuery:`${p.name} ${p.addr||''}`,fields:['rating','userRatingCount','googleMapsURI','location'],maxResultCount:1,language:'ko',region:'kr',locationBias:{center:{lat:p.lat,lng:p.lng},radius:300}});
+      const g=places[0];let v={rating:0,count:0,gUrl:null,gMatch:false};
+      if(g&&haversine({lat:p.lat,lng:p.lng},{lat:g.location.lat(),lng:g.location.lng()})<250)v={rating:g.rating||0,count:g.userRatingCount||0,gUrl:g.googleMapsURI,gMatch:true};
+      ratingCache[p.id]=v;Object.assign(p,v)}catch(e){console.warn(e)}}));saveRC()}
+
+/* ===== 지도 ===== */
+let map,markers=[];
+function drawMap(list){const el=$('#map');if(!el)return;if(!keys().kakao||!list.length||!window.kakao?.maps?.Map){el.style.display='none';return}
+  el.style.display='block';map=new kakao.maps.Map(el,{center:new kakao.maps.LatLng(list[0].lat,list[0].lng),level:5});
+  const bounds=new kakao.maps.LatLngBounds();markers.forEach(m=>m.setMap(null));markers=[];
+  list.forEach((p,i)=>{const pos=new kakao.maps.LatLng(p.lat,p.lng);bounds.extend(pos);const m=new kakao.maps.Marker({position:pos,map,title:p.name});
+    kakao.maps.event.addListener(m,'click',()=>{document.getElementById('p-'+p.id)?.scrollIntoView({behavior:'smooth',block:'center'})});markers.push(m)});
+  map.setBounds(bounds)}
+
+/* ===== 검색 ===== */
+async function search(fromGeo){const k=keys();if(!k.kakao&&!k.google){openKeysHelp();return}
+  const region=$('#q').value.trim(),food=$('#food').value.trim();
+  if(!fromGeo&&!region){toast('지역을 입력하거나 📍 내 위치를 눌러 주세요');return}
+  state.loading=true;render();
+  try{let center=null;if(fromGeo){center=await myPos();state.center=center}else state.center=null;
+    const kw=fromGeo?(food||(state.filter.cat==='CE7'?'카페':'맛집')):`${region} ${food||(state.filter.cat==='CE7'?'카페':'맛집')}`;state.query=fromGeo?`내 주변 ${food||''}`.trim():kw;
+    let list=k.kakao?await kakaoSearch(kw,state.filter.cat,center):await googleSearch(kw,center);
+    state.results=list;state.loading=false;render();
+    if(k.kakao&&k.google){await attachRatings(list);render()}
+  }catch(e){console.error(e);state.loading=false;render();toast('검색 실패: 설정의 키와 사이트 도메인 등록을 확인해 주세요',4000)}}
+function myPos(){return new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('no geo'));navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude}),e=>{toast('위치 권한을 허용해 주세요');no(e)},{enableHighAccuracy:true,timeout:10000})})}
+function sorted(){let l=state.results.filter(p=>(p.rating||0)>=state.filter.minRating);
+  const s=state.filter.sort;l=[...l].sort((a,b)=>s==='rating'?(b.rating||0)-(a.rating||0):s==='count'?(b.count||0)-(a.count||0):s==='dist'?(a.dist??1e9)-(b.dist??1e9):trust(b)-trust(a));return l}
+
+/* ===== 화면: 찾기 ===== */
+function placeCard(p,{inBasket}={}){const L=links(p),fav=favs()[p.id],inB=basket().some(b=>b.id===p.id);
+  return `<div class="card" id="p-${esc(p.id)}"><div class="place"><div class="grow"><h3>${esc(p.name)}</h3>
+  <div class="meta">${p.rating?`<span class="star">★ ${p.rating.toFixed(1)}</span><span>리뷰 ${(p.count||0).toLocaleString()}</span>`:(keys().google&&p.gMatch===false?'<span>구글 별점 없음</span>':'')}
+  ${p.cat?`<span>${esc(p.cat)}</span>`:''}${p.dist!=null?`<span>📍 ${fmtDist(p.dist)}</span>`:''}</div>
+  ${p.addr?`<div class="tiny" style="margin-top:3px">${esc(p.addr)}</div>`:''}${p.memo?`<div class="tiny">📝 ${esc(p.memo)}</div>`:''}
+  <div class="links"><a href="${L.kakao}" target="_blank" rel="noopener">카카오맵</a><a href="${L.naver}" target="_blank" rel="noopener">네이버</a><a href="${L.google}" target="_blank" rel="noopener">구글</a>
+  ${L.kakaoRoute?`<a href="${L.kakaoRoute}" target="_blank" rel="noopener">🧭 길찾기</a>`:''}${p.phone?`<a href="tel:${esc(p.phone)}">📞 전화</a>`:''}</div></div>
+  <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+  <button class="iconbtn" title="즐겨찾기" onclick="toggleFav('${esc(p.id)}')">${fav?'⭐':'☆'}</button>
+  ${inBasket?`<button class="btn sm" onclick="removeCand('${esc(p.id)}')">빼기</button>`:`<button class="btn sm ${inB?'':'pri'}" onclick="addCand('${esc(p.id)}')">${inB?'담김 ✓':'+ 후보'}</button>`}
+  </div></div></div>`}
+function viewFind(){const k=keys(),list=sorted(),noKey=!k.kakao&&!k.google;
+  return `${noKey?`<div class="card"><b>처음이신가요?</b><div class="muted" style="margin:4px 0 10px">맛집 검색을 하려면 설정에서 지도 키를 넣어 주세요. 키 없이도 <b>후보</b> 탭에서 가게를 직접 넣고 바로 투표할 수 있어요.</div>
+  <div class="row"><button class="btn pri" onclick="go('settings')">키 넣기</button><button class="btn" onclick="go('basket')">직접 넣고 투표하기</button></div></div>`:''}
+  <div class="card"><div class="row"><input id="q" class="grow" placeholder="지역 (예: 강남역, 판교, 해운대)" value="${esc(LS.get('lastQ',''))}" enterkeyhint="search">
+  <button class="btn" onclick="search(true)" title="내 위치">📍</button></div>
+  <div class="row" style="margin-top:8px"><input id="food" class="grow" placeholder="메뉴 (선택: 고기, 회, 한정식…)" enterkeyhint="search"><button class="btn pri" onclick="search(false)">찾기</button></div>
+  <div class="chips" style="margin-top:8px">${FOODS.map(f=>`<span class="chip" onclick="$('#food').value='${f}';search(!$('#q').value.trim()&&!!state.center)">${f}</span>`).join('')}</div></div>
+  ${state.results.length||state.loading?`<div class="chips">${CATS.map(([c,n])=>`<span class="chip ${state.filter.cat===c?'on':''}" onclick="setF('cat','${c}',true)">${n}</span>`).join('')}
+   <span class="chip ${state.filter.minRating?'on':''}" onclick="setF('minRating',${state.filter.minRating?0:4})">★4.0+</span></div>
+  <div class="chips">${[['trust','👍 믿을만한 순'],['rating','★ 별점순'],['count','💬 리뷰 많은 순'],['dist','📍 가까운 순']].map(([s,n])=>`<span class="chip ${state.filter.sort===s?'on':''}" onclick="setF('sort','${s}')">${n}</span>`).join('')}</div>`:''}
+  <div id="map"></div>
+  ${state.loading?'<div class="empty"><b>⏳</b>찾는 중…</div>':state.results.length?`<div class="muted" style="margin:6px 2px">‘${esc(state.query)}’ ${list.length}곳${state.filter.sort==='trust'?' · 별점과 리뷰 수를 함께 따진 순서':''}</div>${list.map(p=>placeCard(p)).join('')}
+  ${k.google?'<div class="attrib">별점 정보: Google</div>':''}`:''}`}
+function setF(k,v,re){state.filter[k]=v;if(re&&state.results.length)search(!!state.center);else render()}
+function addCand(id){const p=state.results.find(x=>x.id===id)||Object.values(favs()).find(x=>x.id===id);if(!p)return;const b=basket();if(b.some(x=>x.id===id))return go('basket');
+  if(b.length>=12)return toast('후보는 12곳까지 담을 수 있어요');b.push(slim(p));setBasket(b);toast(`‘${p.name}’ 후보에 담았어요`);render()}
+function removeCand(id){setBasket(basket().filter(x=>x.id!==id));render()}
+function toggleFav(id){const f=favs();if(f[id])delete f[id];else{const p=state.results.find(x=>x.id===id)||basket().find(x=>x.id===id);if(p)f[id]=slim(p)}LS.set('favs',f);render()}
+const slim=p=>({id:p.id,name:p.name,cat:p.cat,addr:p.addr,lat:p.lat,lng:p.lng,rating:p.rating||0,count:p.count||0,kakaoUrl:p.kakaoUrl,gUrl:p.gUrl,phone:p.phone,memo:p.memo});
+
+/* ===== 화면: 후보 ===== */
+function viewBasket(){const b=basket(),f=Object.values(favs());
+  return `<div class="sec-title"><h2>🧺 후보 ${b.length}곳</h2>${b.length?`<button class="btn sm" onclick="if(confirm('후보를 모두 비울까요?')){setBasket([]);render()}">비우기</button>`:''}</div>
+  ${b.length?b.map(p=>placeCard(p,{inBasket:true})).join(''):'<div class="empty"><b>🧺</b>찾기 탭에서 ‘+ 후보’를 누르거나, 아래에서 직접 넣어 주세요.</div>'}
+  <div class="card"><b>✍️ 직접 넣기</b><div class="field"><input id="mName" placeholder="가게 이름 (필수)"></div>
+  <div class="field"><input id="mLink" placeholder="지도 링크 (선택: 카카오맵/네이버/구글 공유 링크)" inputmode="url"></div>
+  <div class="field"><input id="mMemo" placeholder="메모 (선택: 1인 3만원, 주차 가능…)"></div><button class="btn" onclick="manualAdd()">+ 후보에 넣기</button></div>
+  ${b.length>=2?`<div class="row" style="margin-top:14px"><button class="btn pri grow" onclick="openCreatePoll()">🗳️ 이 후보로 투표 만들기</button><button class="btn" onclick="roulette(basket())">🎲 룰렛</button></div>`:b.length===1?'<div class="muted" style="text-align:center;margin-top:10px">후보가 2곳 이상이면 투표를 만들 수 있어요</div>':''}
+  ${f.length?`<div class="sec-title"><h2>⭐ 즐겨찾기</h2></div>${f.map(p=>`<div class="card row"><div class="grow"><b>${esc(p.name)}</b> ${p.rating?`<span class="star">★${p.rating.toFixed(1)}</span>`:''}<div class="tiny">${esc(p.addr||'')}</div></div>
+   <button class="btn sm" onclick="favToBasket('${esc(p.id)}')">+ 후보</button><button class="iconbtn" onclick="toggleFav('${esc(p.id)}')">⭐</button></div>`).join('')}`:''}`}
+function favToBasket(id){const p=favs()[id];const b=basket();if(!b.some(x=>x.id===id)){b.push(p);setBasket(b)}render()}
+function manualAdd(){const n=$('#mName').value.trim();if(!n)return toast('가게 이름을 넣어 주세요');let l=$('#mLink').value.trim();if(l&&!/^https?:\/\//.test(l))l='https://'+l;
+  const p={id:'m'+uid(),name:n,memo:$('#mMemo').value.trim()};if(l)p.kakaoUrl=l;const b=basket();b.push(p);setBasket(b);render()}
+
+/* ===== 투표 만들기 ===== */
+function openCreatePoll(){const d=new Date(Date.now()+864e5);d.setMinutes(0,0,0);const local=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16);
+  dlg(`<h2>🗳️ 투표 만들기</h2>
+  <div class="field"><label>제목</label><input id="pTitle" value="연말 모임 어디로 갈까요?"></div>
+  <div class="field"><label>한 사람이 고를 수 있는 곳</label><select id="pMax"><option value="1">1곳</option><option value="2" selected>2곳까지</option><option value="3">3곳까지</option></select></div>
+  <div class="field"><label>마감</label><input id="pDue" type="datetime-local" value="${local}"></div>
+  <div class="field"><label><input type="checkbox" id="pAnon" style="width:auto"> 익명 투표 (이름 대신 ‘참여자 1, 2…’로 표시)</label></div>
+  <div class="row" style="margin-top:14px"><button class="btn grow" onclick="closeDlg()">취소</button><button class="btn pri grow" onclick="createPoll()">만들고 공유하기</button></div>`)}
+async function createPoll(){const poll={i:uid(),t:$('#pTitle').value.trim()||'어디로 갈까요?',m:+$('#pMax').value,d:new Date($('#pDue').value).getTime()||0,a:$('#pAnon').checked?1:0,
+  c:basket().map(p=>({n:p.name,c:p.cat||'',a:(p.addr||'').split(' ').slice(0,3).join(' '),r:p.rating?+p.rating.toFixed(1):0,k:p.count||0,u:p.kakaoUrl||'',g:p.gUrl||'',y:p.lat?+p.lat.toFixed(5):0,x:p.lng?+p.lng.toFixed(5):0,o:p.memo||''}))};
+  const ps=polls();ps[poll.i]={poll,votes:{},owner:true,created:Date.now()};setPolls(ps);closeDlg();
+  const url=`${baseURL()}#p=${await pack(poll)}`;go('polls');setTimeout(()=>share(poll.t,`[투표] ${poll.t}\n${poll.c.length}곳 중 골라 주세요${poll.d?` · ${fmtDate(poll.d)} 마감`:''}`,url),150)}
+async function sharePoll(id){const P=polls()[id];if(!P)return;const url=`${baseURL()}#p=${await pack(P.poll)}`;share(P.poll.t,`[투표] ${P.poll.t}`,url)}
+
+/* ===== 참여자: 투표하기 ===== */
+let voting=null;
+function viewVote(){const P=voting.poll,closed=P.d&&Date.now()>P.d,my=voting.my;
+  return `<div class="card"><h2 style="margin:0 0 4px;font-size:19px">🗳️ ${esc(P.t)}</h2><div class="muted">${P.m>1?`${P.m}곳까지 고를 수 있어요`:'1곳만 골라 주세요'} · 못 가는 곳은 ‘안 돼요’
+  ${P.d?`<br>${closed?'<span class="pill no">마감됨</span>':`<span class="pill ok">${fmtDate(P.d)} 마감</span>`}`:''}</div></div>
+  ${P.c.map((c,i)=>{const pk=my.p.includes(i),vt=my.v.includes(i);const L=links({name:c.n,addr:c.a,kakaoUrl:c.u,gUrl:c.g,lat:c.y,lng:c.x});
+   return `<div class="vote-opt ${pk?'pick':''} ${vt?'veto':''}" onclick="pick(${i})"><div class="check">${pk?'✓':''}</div>
+   <div class="grow"><b>${esc(c.n)}</b> ${c.r?`<span class="star">★${c.r}</span><span class="tiny"> (${c.k.toLocaleString()})</span>`:''}<div class="tiny">${esc([c.c,c.a,c.o].filter(Boolean).join(' · '))}</div>
+   <div class="links" onclick="event.stopPropagation()"><a href="${L.kakao}" target="_blank" rel="noopener">카카오맵</a><a href="${L.naver}" target="_blank" rel="noopener">네이버</a>${c.g?`<a href="${L.google}" target="_blank" rel="noopener">구글</a>`:''}</div></div>
+   <button class="vetobtn" onclick="event.stopPropagation();veto(${i})">${vt?'안 돼요 ✕':'안 돼요'}</button></div>`}).join('')}
+  ${P.a?'':`<div class="field"><label>내 이름</label><input id="vName" placeholder="예: 안계섭" value="${esc(LS.get('myName',''))}"></div>`}
+  <button class="btn pri" style="width:100%;padding:14px;margin-top:6px" ${closed?'disabled':''} onclick="sendVote()">${closed?'마감된 투표예요':'투표 완료하고 주최자에게 보내기'}</button>
+  <div class="tiny" style="text-align:center;margin-top:8px">‘보내기’를 누르면 내 투표가 담긴 링크가 만들어져요. 투표를 만든 분께 카톡으로 보내 주세요.</div>
+  ${P.c.length>=2?`<div style="text-align:center;margin-top:16px"><button class="btn sm" onclick="roulette(voting.poll.c.map(c=>({name:c.n})))">🎲 고르기 어려우면 룰렛</button></div>`:''}`}
+function pick(i){const my=voting.my;my.v=my.v.filter(x=>x!==i);if(my.p.includes(i))my.p=my.p.filter(x=>x!==i);else{if(my.p.length>=voting.poll.m){if(voting.poll.m===1)my.p=[];else return toast(`${voting.poll.m}곳까지 고를 수 있어요`)}my.p.push(i)}render()}
+function veto(i){const my=voting.my;my.p=my.p.filter(x=>x!==i);my.v=my.v.includes(i)?my.v.filter(x=>x!==i):[...my.v,i];render()}
+async function sendVote(){const P=voting.poll,my=voting.my;if(!my.p.length)return toast('한 곳 이상 골라 주세요');
+  let name='';if(!P.a){name=$('#vName').value.trim();if(!name)return toast('이름을 넣어 주세요');LS.set('myName',name)}
+  const v={i:P.i,n:name,s:LS.get('voterId',null)||(LS.set('voterId',uid()),LS.get('voterId')),p:my.p,v:my.v,t:Date.now()};
+  const sent=LS.get('sent',{});sent[P.i]={p:my.p,v:my.v,t:v.t};LS.set('sent',sent);
+  // 주최자 본인 기기라면 바로 합산
+  const ps=polls();if(ps[P.i]){ps[P.i].votes[v.s]=v;setPolls(ps)}
+  const url=`${baseURL()}#v=${await pack(v)}`;share('내 투표',`[${P.t}] ${name||'익명'} 투표했어요 (${my.p.map(i=>P.c[i].n).join(', ')})`,url)}
+
+/* ===== 주최자: 투표함과 결과 ===== */
+function tally(P,votes){const vs=Object.values(votes);const rows=P.c.map((c,i)=>({c,i,yes:0,no:0,who:[]}));
+  vs.forEach((v,k)=>{v.p.forEach(i=>{if(rows[i]){rows[i].yes++;rows[i].who.push(P.a?`참여자 ${k+1}`:v.n)}});v.v.forEach(i=>rows[i]&&rows[i].no++)});
+  rows.sort((a,b)=>b.yes-a.yes||a.no-b.no||(b.c.r||0)-(a.c.r||0));return {rows,n:vs.length}}
+function resultHTML(P,votes,readonly){const {rows,n}=tally(P,votes);const max=Math.max(1,...rows.map(r=>r.yes));const medal=['🥇','🥈','🥉'];
+  return `${rows.map((r,k)=>`<div class="card row"><div class="rank">${r.yes&&k<3?medal[k]:k+1}</div><div class="grow"><b>${esc(r.c.n)}</b> ${r.c.r?`<span class="star">★${r.c.r}</span>`:''}
+   <div class="bar"><i style="width:${r.yes/max*100}%"></i></div><div class="tiny" style="margin-top:4px">${r.yes}표${r.no?` · <span style="color:var(--no)">안 돼요 ${r.no}</span>`:''}${!readonly&&!P.a&&r.who.length?` · ${esc(r.who.join(', '))}`:''}</div></div></div>`).join('')}
+   <div class="muted" style="text-align:center">참여 ${n}명${rows[0]?.yes&&rows[1]&&rows[0].yes===rows[1].yes?' · 동점이면 ‘안 돼요’가 적고 별점 높은 곳이 위예요':''}</div>`}
+let openPoll=null;
+function viewPolls(){const ps=Object.values(polls()).sort((a,b)=>b.created-a.created);
+  if(openPoll&&polls()[openPoll]){const X=polls()[openPoll],P=X.poll,closed=P.d&&Date.now()>P.d;
+    return `<button class="btn sm" onclick="openPoll=null;render()">← 투표함</button><div class="card"><h2 style="margin:0;font-size:18px">${esc(P.t)}</h2>
+    <div class="muted">${P.c.length}곳 · ${P.m}곳까지 선택 · ${P.d?(closed?'<span class="pill no">마감</span>':`<span class="pill ok">${fmtDate(P.d)} 마감</span>`):'마감 없음'}${P.a?' · 익명':''}</div>
+    <div class="row wrap" style="margin-top:10px"><button class="btn sm pri" onclick="sharePoll('${P.i}')">📤 투표 링크 다시 보내기</button><button class="btn sm" onclick="voteMyself('${P.i}')">✋ 나도 투표</button>
+    <button class="btn sm" onclick="shareResult('${P.i}')">📣 결과 공유</button><button class="btn sm" onclick="roulette(polls()['${P.i}'].poll.c.map(c=>({name:c.n})))">🎲</button>
+    <button class="btn sm" onclick="if(confirm('이 투표를 지울까요?')){const p=polls();delete p['${P.i}'];setPolls(p);openPoll=null;render()}">🗑️</button></div></div>
+    <div class="card" style="background:var(--chip);border:0"><b>받은 투표 넣는 법</b><div class="tiny">참여자가 카톡으로 보낸 ‘투표 링크’를 이 휴대폰에서 누르면 자동으로 합쳐져요. 링크가 다른 앱에서 열리면 아래에 붙여 넣으세요.</div>
+    <div class="row" style="margin-top:8px"><input id="pasteV" class="grow" placeholder="받은 투표 링크 붙여 넣기"><button class="btn sm" onclick="pasteVote()">넣기</button></div></div>
+    ${resultHTML(P,X.votes)}`}
+  const sent=LS.get('sent',{});
+  return `<div class="sec-title"><h2>🗳️ 내가 만든 투표</h2></div>${ps.length?ps.map(X=>{const {rows,n}=tally(X.poll,X.votes);const closed=X.poll.d&&Date.now()>X.poll.d;
+    return `<div class="card" onclick="openPoll='${X.poll.i}';render()" style="cursor:pointer"><div class="row"><b class="grow">${esc(X.poll.t)}</b>${closed?'<span class="pill no">마감</span>':'<span class="pill ok">진행 중</span>'}</div>
+    <div class="tiny">참여 ${n}명${rows[0]?.yes?` · 1위 ${esc(rows[0].c.n)} (${rows[0].yes}표)`:''}</div></div>`}).join(''):'<div class="empty"><b>🗳️</b>아직 만든 투표가 없어요.<br>후보 탭에서 후보를 2곳 이상 담고 투표를 만들어 보세요.</div>'}
+  ${Object.keys(sent).length?`<div class="sec-title"><h2>✋ 내가 참여한 투표</h2></div><div class="tiny" style="margin:0 2px">${Object.keys(sent).length}건 · 결과는 주최자가 공유한 ‘결과 링크’로 볼 수 있어요</div>`:''}`}
+async function voteMyself(id){const P=polls()[id].poll;const s=LS.get('sent',{})[id];voting={poll:P,my:{p:s?.p||[],v:s?.v||[]}};state.tab='vote';render()}
+async function shareResult(id){const X=polls()[id];const {rows,n}=tally(X.poll,X.votes);const r={P:X.poll,R:rows.map(r=>[r.i,r.yes,r.no]),n};
+  const url=`${baseURL()}#r=${await pack(r)}`;share('투표 결과',`[결과] ${X.poll.t}\n🥇 ${rows[0]?.c.n||''} (${rows[0]?.yes||0}표) · 참여 ${n}명`,url)}
+async function pasteVote(){const v=$('#pasteV').value.trim();const m=v.match(/#v=([\w-]+)/);if(!m)return toast('투표 링크가 아니에요');await ingestVote(m[1])}
+async function ingestVote(str){try{const v=await unpack(str);const ps=polls();const X=ps[v.i];
+  if(!X){toast('이 기기에서 만든 투표가 아니에요. 투표를 만든 휴대폰에서 열어 주세요.',4500);return false}
+  if(X.poll.d&&v.t>X.poll.d+6e4){toast('마감 이후에 한 투표라 넣지 않았어요',3500);return false}
+  const had=!!X.votes[v.s];X.votes[v.s]=v;setPolls(ps);openPoll=v.i;state.tab='polls';toast(`${v.n||'익명'}님 투표를 ${had?'새로 고쳐':''} 넣었어요 ✓`);return true}catch(e){toast('링크가 잘못됐어요');return false}}
+
+/* ===== 결과 보기 (공유받은 사람) ===== */
+let sharedResult=null;
+function viewResult(){const {P,R,n}=sharedResult;const votes={};// 결과 링크는 집계만 담아요
+  const rows=R.map(([i,y,no])=>({c:P.c[i],yes:y,no}));const max=Math.max(1,...rows.map(r=>r.yes));const medal=['🥇','🥈','🥉'];
+  return `<div class="card"><h2 style="margin:0;font-size:18px">📣 ${esc(P.t)}</h2><div class="muted">투표 결과 · 참여 ${n}명</div></div>
+  ${rows.map((r,k)=>{const L=links({name:r.c.n,addr:r.c.a,kakaoUrl:r.c.u,gUrl:r.c.g,lat:r.c.y,lng:r.c.x});return `<div class="card row"><div class="rank">${r.yes&&k<3?medal[k]:k+1}</div><div class="grow"><b>${esc(r.c.n)}</b> ${r.c.r?`<span class="star">★${r.c.r}</span>`:''}
+  <div class="bar"><i style="width:${r.yes/max*100}%"></i></div><div class="tiny" style="margin-top:4px">${r.yes}표${r.no?` · 안 돼요 ${r.no}`:''}</div>
+  ${k===0?`<div class="links"><a href="${L.kakao}" target="_blank" rel="noopener">카카오맵</a><a href="${L.naver}" target="_blank" rel="noopener">네이버</a>${L.kakaoRoute?`<a href="${L.kakaoRoute}" target="_blank" rel="noopener">🧭 길찾기</a>`:''}</div>`:''}</div></div>`}).join('')}
+  <button class="btn" style="width:100%" onclick="sharedResult=null;go('find')">나도 맛집 찾아보기</button>`}
+
+/* ===== 룰렛 ===== */
+function roulette(list){if(!list.length)return;dlg(`<h2>🎲 룰렛</h2><div class="roul" id="roul">…</div><div class="row"><button class="btn grow" onclick="closeDlg()">닫기</button><button class="btn pri grow" id="spin">다시 돌리기</button></div>`);
+  const run=()=>{let k=0,steps=18+Math.floor(Math.random()*list.length);const el=$('#roul');const tick=()=>{el.textContent=list[k%list.length].name;k++;if(k<steps)setTimeout(tick,50+k*8);else el.innerHTML=`🎉 ${esc(list[(k-1)%list.length].name)}`};tick()};
+  $('#spin').onclick=run;run()}
+
+/* ===== 설정 ===== */
+function viewSettings(){const k=keys();
+  return `<div class="card"><b>🔑 지도 키</b><div class="tiny" style="margin:4px 0 8px">키는 <b>이 휴대폰 브라우저에만</b> 저장돼요. 투표에 참여하는 사람은 키가 없어도 돼요.</div>
+  <div class="field"><label>카카오 JavaScript 키 (가게 찾기 · 지도)</label><input id="kK" value="${esc(k.kakao)}" placeholder="예: 1a2b3c…" autocomplete="off"></div>
+  <div class="field"><label>구글 Maps API 키 (별점)</label><input id="kG" value="${esc(k.google)}" placeholder="예: AIza…" autocomplete="off"></div>
+  <div class="row"><button class="btn pri" onclick="saveKeys()">저장</button><button class="btn" onclick="openKeysHelp()">키 받는 법</button></div></div>
+  <div class="card"><b>🧹 데이터</b><div class="tiny" style="margin:4px 0 8px">후보, 즐겨찾기, 투표는 이 기기에만 저장되고 서버로 보내지 않아요.</div>
+  <button class="btn" onclick="if(confirm('키를 빼고 후보·즐겨찾기·투표를 모두 지울까요?')){['basket','favs','polls','sent'].forEach(k=>localStorage.removeItem('mv.'+k));render();toast('지웠어요')}">모두 지우기</button></div>
+  <div class="tiny" style="text-align:center">별점 정보는 Google, 장소 정보는 Kakao에서 가져와요.</div>`}
+function saveKeys(){const n={kakao:$('#kK').value.trim(),google:$('#kG').value.trim()};const o=keys();LS.set('keys',n);toast('저장했어요');
+  if(n.kakao!==o.kakao||n.google!==o.google)setTimeout(()=>location.reload(),600)}
+function openKeysHelp(){dlg(`<h2>🔑 키 받는 법</h2><div class="tiny" style="font-size:13px;line-height:1.6">
+  <b>카카오 (무료)</b><br>1. developers.kakao.com 로그인 → 내 애플리케이션 → 추가<br>2. 앱 키의 <b>JavaScript 키</b> 복사<br>3. 플랫폼 → Web → 사이트 도메인에 <b>${esc(location.origin)}</b> 등록<br>4. 제품 설정 → 카카오맵 사용 설정 켜기<br><br>
+  <b>구글 (별점)</b><br>1. console.cloud.google.com → 프로젝트 만들기<br>2. <b>Maps JavaScript API</b>, <b>Places API (New)</b> 사용 설정<br>3. 사용자 인증 정보 → API 키 만들기<br>4. 키 제한: HTTP 리퍼러에 <b>${esc(location.origin)}/*</b> 등록<br>5. 결제 계정 연결 필요 (무료 사용량 있음, 많이 쓰면 요금 발생)</div>
+  <button class="btn pri" style="width:100%;margin-top:14px" onclick="closeDlg()">확인</button>`)}
+
+/* ===== 공통 ===== */
+function dlg(h){$('#dlgBody').innerHTML=h;$('#dlg').showModal()}function closeDlg(){$('#dlg').close()}
+$('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeDlg()});
+function updBadge(){const n=basket().length,b=$('#bBadge');b.hidden=!n;b.textContent=n}
+function go(t){state.tab=t;voting=t==='vote'?voting:null;sharedResult=null;if(t!=='polls')openPoll=null;render();scrollTo(0,0)}
+function render(){const t=state.tab;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  $('#app').innerHTML=sharedResult?viewResult():t==='vote'&&voting?viewVote():t==='basket'?viewBasket():t==='polls'?viewPolls():t==='settings'?viewSettings():viewFind();
+  if(t==='find'){const q=$('#q');q&&q.addEventListener('change',()=>LS.set('lastQ',q.value.trim()));['#q','#food'].forEach(s=>$(s)?.addEventListener('keydown',e=>{if(e.key==='Enter')search(false)}));
+    if(state.results.length&&keys().kakao)loadKakao().then(()=>drawMap(sorted().slice(0,15))).catch(()=>{})}
+  updBadge()}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
+
+async function route(){const h=location.hash;if(!h)return render();const m=h.match(/^#(p|v|r)=([\w-]+)/);history.replaceState(null,'',baseURL());if(!m)return render();
+  try{if(m[1]==='p'){const P=await unpack(m[2]);const s=LS.get('sent',{})[P.i];voting={poll:P,my:{p:s?.p||[],v:s?.v||[]}};state.tab='vote';if(s)setTimeout(()=>toast('이미 투표했어요. 다시 보내면 새로 고쳐져요.'),300)}
+    else if(m[1]==='v'){await ingestVote(m[2])}
+    else if(m[1]==='r'){sharedResult=await unpack(m[2])}}catch(e){console.error(e);toast('링크를 열 수 없어요')}
+  render()}
+addEventListener('hashchange',route);route();
+</script>
+</body>
+</html>
